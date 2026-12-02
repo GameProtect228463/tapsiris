@@ -23,12 +23,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.TJPK.tapsiris.data.local.OneCSettingsManager
 import com.TJPK.tapsiris.data.local.UserManager
-import com.TJPK.tapsiris.data.local.UserRole
 import com.TJPK.tapsiris.data.mock.MockScheduleData
 import com.TJPK.tapsiris.data.repository.ScheduleRepositoryImpl
 import com.TJPK.tapsiris.domain.model.WeekType
 import com.TJPK.tapsiris.notifications.NotificationHelper
 import com.TJPK.tapsiris.presentation.auth.AuthScreen
+import com.TJPK.tapsiris.presentation.notifications.NotificationsScreen
 import com.TJPK.tapsiris.presentation.schedule.ScheduleScreen
 import com.TJPK.tapsiris.presentation.schedule.ScheduleScreenContent
 import com.TJPK.tapsiris.presentation.schedule.ScheduleUiEvent
@@ -41,20 +41,18 @@ import com.TJPK.tapsiris.utils.ThemeManager
 import com.TJPK.tapsiris.utils.ThemeMode
 
 /**
- * Экраны навигации приложения
+ * Экраны навигации приложения.
  */
 enum class AppScreen {
-    AUTH,       // Экран входа / регистрации (3 роли: Студент, Преподаватель, Админ)
-    SCHEDULE,   // Главный экран расписания
-    SETTINGS    // Экран настроек (с пасхалкой 15 кликов на версию)
+    AUTH,
+    SCHEDULE,
+    SETTINGS,
+    NOTIFICATIONS
 }
 
 /**
- * =========================================================================================
- * СЛОЙ APP / ENTRY POINT: Главная активность приложения.
- * Инициализирует зависимости (UserManager, SettingsManager, Repository, ViewModel),
- * управляет языком, темой оформления, каналами уведомлений и переходами между экранами.
- * =========================================================================================
+ * Главная активность приложения.
+ * Инициализирует зависимости, тему, язык и навигацию между экранами.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -65,7 +63,12 @@ class MainActivity : AppCompatActivity() {
                 val settingsManager = OneCSettingsManager(applicationContext)
                 val userManager = UserManager(applicationContext)
                 val repository = ScheduleRepositoryImpl(settingsManager, applicationContext)
-                return ScheduleViewModel(repository, settingsManager, userManager, applicationContext) as T
+                return ScheduleViewModel(
+                    repository,
+                    settingsManager,
+                    userManager,
+                    applicationContext
+                ) as T
             }
         }
     }
@@ -74,9 +77,12 @@ class MainActivity : AppCompatActivity() {
         LanguageManager.applySavedLanguage(this)
         ThemeManager.init(this)
         NotificationHelper.createNotificationChannels(this)
+
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val syncEnabled = getSharedPreferences("tapsiris_sync", MODE_PRIVATE).getBoolean("enabled", true)
+
+        val syncEnabled = getSharedPreferences("tapsiris_sync", MODE_PRIVATE)
+            .getBoolean("enabled", true)
         com.TJPK.tapsiris.sync.SyncScheduler.configure(this, syncEnabled)
 
         setContent {
@@ -93,18 +99,26 @@ class MainActivity : AppCompatActivity() {
             TapsirizTheme(darkTheme = isDark, palette = themePalette) {
                 val userManager = remember { UserManager(applicationContext) }
                 val settingsManager = remember { OneCSettingsManager(applicationContext) }
-                val repository = remember { ScheduleRepositoryImpl(settingsManager, applicationContext) }
+                val repository = remember {
+                    ScheduleRepositoryImpl(settingsManager, applicationContext)
+                }
 
                 var currentScreen by remember {
-                    mutableStateOf(if (userManager.isLoggedIn()) AppScreen.SCHEDULE else AppScreen.AUTH)
+                    mutableStateOf(
+                        if (userManager.isLoggedIn()) AppScreen.SCHEDULE else AppScreen.AUTH
+                    )
                 }
+
                 var userProfile by remember {
                     mutableStateOf(userManager.getUserProfile())
                 }
+
                 val uiState by viewModel.uiState.collectAsState()
 
-                // Обработка кнопки "Назад" в настройках
-                BackHandler(enabled = currentScreen == AppScreen.SETTINGS) {
+                BackHandler(
+                    enabled = currentScreen == AppScreen.SETTINGS ||
+                            currentScreen == AppScreen.NOTIFICATIONS
+                ) {
                     currentScreen = AppScreen.SCHEDULE
                 }
 
@@ -112,7 +126,10 @@ class MainActivity : AppCompatActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Crossfade(targetState = currentScreen, label = "screen_transition") { screen ->
+                    Crossfade(
+                        targetState = currentScreen,
+                        label = "screen_transition"
+                    ) { screen ->
                         when (screen) {
                             AppScreen.AUTH -> {
                                 AuthScreen(
@@ -125,14 +142,18 @@ class MainActivity : AppCompatActivity() {
                                     onAuthSuccess = { profile ->
                                         userManager.saveUser(profile)
                                         userProfile = profile
-                                        viewModel.onEvent(ScheduleUiEvent.UpdateUserContext(profile))
+                                        viewModel.onEvent(
+                                            ScheduleUiEvent.UpdateUserContext(profile)
+                                        )
                                         currentScreen = AppScreen.SCHEDULE
                                     },
                                     onGuestLogin = { groupName, groupId ->
                                         userManager.loginAsGuest(groupName, groupId)
                                         val profile = userManager.getUserProfile()
                                         userProfile = profile
-                                        viewModel.onEvent(ScheduleUiEvent.UpdateUserContext(profile))
+                                        viewModel.onEvent(
+                                            ScheduleUiEvent.UpdateUserContext(profile)
+                                        )
                                         currentScreen = AppScreen.SCHEDULE
                                     }
                                 )
@@ -141,7 +162,12 @@ class MainActivity : AppCompatActivity() {
                             AppScreen.SCHEDULE -> {
                                 ScheduleScreen(
                                     viewModel = viewModel,
-                                    onOpenSettings = { currentScreen = AppScreen.SETTINGS }
+                                    onOpenSettings = {
+                                        currentScreen = AppScreen.SETTINGS
+                                    },
+                                    onOpenNotifications = {
+                                        currentScreen = AppScreen.NOTIFICATIONS
+                                    }
                                 )
                             }
 
@@ -149,16 +175,30 @@ class MainActivity : AppCompatActivity() {
                                 SettingsScreen(
                                     userProfile = userProfile,
                                     serverConfig = uiState.serverConfig,
-                                    onNavigateBack = { currentScreen = AppScreen.SCHEDULE },
+                                    onNavigateBack = {
+                                        currentScreen = AppScreen.SCHEDULE
+                                    },
                                     onLogout = {
                                         userManager.logout()
                                         val profile = userManager.getUserProfile()
                                         userProfile = profile
-                                        viewModel.onEvent(ScheduleUiEvent.UpdateUserContext(profile))
+                                        viewModel.onEvent(
+                                            ScheduleUiEvent.UpdateUserContext(profile)
+                                        )
                                         currentScreen = AppScreen.AUTH
                                     },
                                     onSaveServerConfig = {
-                                        viewModel.onEvent(ScheduleUiEvent.UpdateServerConfig(it))
+                                        viewModel.onEvent(
+                                            ScheduleUiEvent.UpdateServerConfig(it)
+                                        )
+                                    }
+                                )
+                            }
+
+                            AppScreen.NOTIFICATIONS -> {
+                                NotificationsScreen(
+                                    onNavigateBack = {
+                                        currentScreen = AppScreen.SCHEDULE
                                     }
                                 )
                             }
@@ -201,7 +241,11 @@ fun AuthScreenPreview() {
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    showBackground = true,
+    showSystemUi = true,
+    uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 fun ScheduleScreenDarkPreview() {
     TapsirizTheme(darkTheme = true) {
