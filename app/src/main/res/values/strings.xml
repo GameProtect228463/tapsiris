@@ -157,6 +157,7 @@
 
     <!-- User Roles (1C Base) -->
     <string name="role_student">Студент</string>
+    <string name="role_parent">Родитель</string>
     <string name="role_teacher">Преподаватель</string>
     <string name="role_admin">Администратор</string>
     <string name="select_role">Тип аккаунта</string>

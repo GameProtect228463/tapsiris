@@ -102,6 +102,13 @@ object MockScheduleData {
                 groupName = group,
                 department = "Отделение информационных систем"
             )
+            UserRole.PARENT -> UserProfile(
+                fullName = "Родитель $capitalized",
+                login = cleanLogin,
+                role = UserRole.PARENT,
+                groupName = group,
+                department = "Отделение информационных систем"
+            )
             UserRole.TEACHER -> UserProfile(
                 fullName = "Преподаватель $capitalized",
                 login = cleanLogin,

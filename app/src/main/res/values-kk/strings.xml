@@ -156,6 +156,7 @@
 
     <!-- User Roles (1C Base) -->
     <string name="role_student">Студент</string>
+    <string name="role_parent">Родитель</string>
     <string name="role_teacher">Оқытушы</string>
     <string name="role_admin">Әкімші</string>
     <string name="select_role">Тіркелгі түрі</string>

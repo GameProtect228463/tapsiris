@@ -8,14 +8,15 @@ import android.content.SharedPreferences
  */
 enum class UserRole(val code: String) {
     STUDENT("student"),           // Студент
+    PARENT("parent"),             // Родитель
     TEACHER("teacher"),           // Преподаватель
-    ADMINISTRATOR("admin")       // Администратор
+    ADMINISTRATOR("admin")        // Администратор
 }
 
 /**
  * =========================================================================================
  * СЛОЙ DATA / LOCAL: Профиль пользователя и менеджер сессии.
- * Сохраняет статус авторизации, профиль и роль (Студент, Преподаватель, Администратор).
+ * Сохраняет статус авторизации, профиль и роль (Студент, Родитель, Преподаватель, Администратор).
  * =========================================================================================
  */
 data class UserProfile(
@@ -26,7 +27,11 @@ data class UserProfile(
     /** UUID группы из справочника 1С (нужен для запроса расписания по groupId) */
     val groupId: String = "",
     val department: String = "",
-    val isGuest: Boolean = false
+    val isGuest: Boolean = false,
+    /** UUID / код привязанного ученика из 1С (для роли PARENT) */
+    val linkedStudentId: String = "",
+    /** ФИО привязанного ученика (для роли PARENT) */
+    val linkedStudentName: String = ""
 )
 
 class UserManager(context: Context) {
@@ -55,7 +60,9 @@ class UserManager(context: Context) {
             groupName = prefs.getString(KEY_GROUP_NAME, "") ?: "",
             groupId = prefs.getString(KEY_GROUP_ID, "") ?: "",
             department = prefs.getString(KEY_DEPARTMENT, "") ?: "",
-            isGuest = prefs.getBoolean(KEY_IS_GUEST, false)
+            isGuest = prefs.getBoolean(KEY_IS_GUEST, false),
+            linkedStudentId = prefs.getString(KEY_LINKED_STUDENT_ID, "") ?: "",
+            linkedStudentName = prefs.getString(KEY_LINKED_STUDENT_NAME, "") ?: ""
         )
     }
 
@@ -70,6 +77,8 @@ class UserManager(context: Context) {
             .putString(KEY_GROUP_ID, profile.groupId)
             .putString(KEY_DEPARTMENT, profile.department)
             .putBoolean(KEY_IS_GUEST, profile.isGuest)
+            .putString(KEY_LINKED_STUDENT_ID, profile.linkedStudentId)
+            .putString(KEY_LINKED_STUDENT_NAME, profile.linkedStudentName)
             .apply()
     }
 
@@ -105,5 +114,7 @@ class UserManager(context: Context) {
         private const val KEY_GROUP_ID = "user_group_id"
         private const val KEY_DEPARTMENT = "user_department"
         private const val KEY_IS_GUEST = "is_guest"
+        private const val KEY_LINKED_STUDENT_ID = "linked_student_id"
+        private const val KEY_LINKED_STUDENT_NAME = "linked_student_name"
     }
 }

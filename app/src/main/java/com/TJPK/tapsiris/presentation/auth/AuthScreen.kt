@@ -1,11 +1,11 @@
 package com.TJPK.tapsiris.presentation.auth
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -79,11 +81,23 @@ import com.TJPK.tapsiris.utils.LanguageManager
 import kotlinx.coroutines.launch
 
 /**
+ * Лёгкая модель ученика для выбора родителем.
+ * При желании можно вынести в domain/model/StudentOption.kt.
+ */
+data class StudentOption(
+    val id: String,
+    val fullName: String,
+    val groupId: String,
+    val groupName: String
+)
+
+/**
  * =========================================================================================
- * СЛОЙ PRESENTATION / AUTH: Экран входа и регистрации с 3 типами учетных записей (1С):
+ * СЛОЙ PRESENTATION / AUTH: Экран входа и регистрации с 4 типами учетных записей (1С):
  * 1. Студент (STUDENT)
- * 2. Преподаватель (TEACHER)
- * 3. Администратор (ADMINISTRATOR)
+ * 2. Родитель (PARENT) — с обязательным выбором группы и ученика
+ * 3. Преподаватель (TEACHER)
+ * 4. Администратор (ADMINISTRATOR)
  *
  * Учетные записи аутентифицируются в базе 1С:Колледж.
  * =========================================================================================
@@ -92,11 +106,13 @@ import kotlinx.coroutines.launch
 @Composable
 fun AuthScreen(
     groups: List<StudentGroup> = MockScheduleData.groups,
+    students: List<StudentOption> = emptyList(),
     onLoadGroups: (suspend () -> Result<List<StudentGroup>>)? = null,
     onLoadGroupsFromDb: (suspend () -> Result<List<StudentGroup>>)? = null,
+    onLoadStudents: (suspend (groupId: String) -> Result<List<StudentOption>>)? = null,
     onAuthenticate: (suspend (String, String, UserRole) -> Result<UserProfile>)? = null,
     onAuthSuccess: (UserProfile) -> Unit,
-    // groupName и groupId — для правильного запроса расписания густя
+    // groupName и groupId — для правильного запроса расписания гостя
     onGuestLogin: (groupName: String, groupId: String) -> Unit
 ) {
     val context = LocalContext.current
@@ -106,7 +122,7 @@ fun AuthScreen(
     // 0 = Вход, 1 = Регистрация
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    // Выбранная роль (Студент, Преподаватель, Администратор)
+    // Выбранная роль (Студент, Родитель, Преподаватель, Администратор)
     var selectedRole by remember { mutableStateOf(UserRole.STUDENT) }
 
     // Поля формы
@@ -116,10 +132,15 @@ fun AuthScreen(
     var departmentInput by remember { mutableStateOf("") }
     var currentGroups by remember(groups) { mutableStateOf(groups) }
     var selectedGroup by remember { mutableStateOf(currentGroups.firstOrNull() ?: MockScheduleData.groups.first()) }
-    // Флаг загрузки групп из 1С
     var isLoadingGroups by remember { mutableStateOf(false) }
 
-    // При открытии экрана и при переключении таба — автоматически грузим группы из 1С базы
+    // Состояния выбора ученика (для роли PARENT)
+    var currentStudents by remember(students) { mutableStateOf(students) }
+    var selectedStudent by remember { mutableStateOf<StudentOption?>(null) }
+    var isLoadingStudents by remember { mutableStateOf(false) }
+    var showStudentPicker by remember { mutableStateOf(false) }
+
+    // При открытии экрана и при переключении таба/роли — автоматически грузим группы из 1С базы
     LaunchedEffect(selectedTab, selectedRole, onLoadGroups, onLoadGroupsFromDb) {
         val loader = onLoadGroups ?: onLoadGroupsFromDb
         if (loader != null) {
@@ -137,6 +158,33 @@ fun AuthScreen(
             }
         }
     }
+
+    // При смене роли сбрасываем выбранного ученика
+    LaunchedEffect(selectedRole) {
+        if (selectedRole != UserRole.PARENT) {
+            selectedStudent = null
+        }
+    }
+
+    // Для роли Родитель — подгружаем список учеников выбранной группы
+    LaunchedEffect(selectedRole, selectedGroup.id, students, onLoadStudents) {
+        if (selectedRole == UserRole.PARENT) {
+            selectedStudent = null
+            if (onLoadStudents != null) {
+                isLoadingStudents = true
+                val res = onLoadStudents(selectedGroup.id)
+                isLoadingStudents = false
+                currentStudents = if (res.isSuccess) {
+                    res.getOrNull().orEmpty()
+                } else {
+                    emptyList()
+                }
+            } else {
+                currentStudents = students.filter { it.groupId == selectedGroup.id }
+            }
+        }
+    }
+
     var passwordVisible by remember { mutableStateOf(false) }
 
     // Состояние загрузки (проверка в 1С)
@@ -155,9 +203,12 @@ fun AuthScreen(
     val errEnterFullName = stringResource(R.string.err_enter_full_name)
     val errCreateLogin = stringResource(R.string.err_create_login)
     val errPasswordShort = stringResource(R.string.err_password_short)
-    val defaultStudentPrefix = stringResource(R.string.student_prefix)
 
     fun handleLogin() {
+        if (selectedRole == UserRole.PARENT && selectedStudent == null) {
+            errorMessage = "Выберите ученика"
+            return
+        }
         if (loginInput.isBlank()) {
             errorMessage = errEnterLogin
             return
@@ -200,6 +251,10 @@ fun AuthScreen(
             errorMessage = errEnterFullName
             return
         }
+        if (selectedRole == UserRole.PARENT && selectedStudent == null) {
+            errorMessage = "Выберите ученика"
+            return
+        }
         if (loginInput.isBlank()) {
             errorMessage = errCreateLogin
             return
@@ -212,6 +267,7 @@ fun AuthScreen(
 
         val dept = when (selectedRole) {
             UserRole.STUDENT -> selectedGroup.department
+            UserRole.PARENT -> selectedGroup.department
             UserRole.TEACHER -> departmentInput.ifBlank { "Кафедра информационных технологий" }
             UserRole.ADMINISTRATOR -> "Учебная часть (1С)"
         }
@@ -222,10 +278,13 @@ fun AuthScreen(
                 login = loginInput.trim(),
                 role = selectedRole,
                 // Сохраняем UUID группы из 1С — он нужен для запроса расписания
-                groupName = if (selectedRole == UserRole.STUDENT) selectedGroup.name else "",
-                groupId = if (selectedRole == UserRole.STUDENT) selectedGroup.id else "",
+                groupName = if (selectedRole == UserRole.STUDENT || selectedRole == UserRole.PARENT) selectedGroup.name else "",
+                groupId = if (selectedRole == UserRole.STUDENT || selectedRole == UserRole.PARENT) selectedGroup.id else "",
                 department = dept,
                 isGuest = false
+                // Если добавишь поля в UserProfile, раскомментируй:
+                // linkedStudentId = selectedStudent?.id,
+                // linkedStudentName = selectedStudent?.fullName
             )
         )
     }
@@ -279,6 +338,7 @@ fun AuthScreen(
                         imageVector = when (selectedRole) {
                             UserRole.STUDENT -> Icons.Default.School
                             UserRole.TEACHER -> Icons.Default.Badge
+                            UserRole.PARENT -> Icons.Default.Person
                             UserRole.ADMINISTRATOR -> Icons.Default.AdminPanelSettings
                         },
                         contentDescription = null,
@@ -306,7 +366,7 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Селектор роли: Студент / Преподаватель / Администратор
+            // Селектор роли: Студент / Родитель / Преподаватель / Администратор
             Text(
                 text = stringResource(R.string.select_role),
                 style = MaterialTheme.typography.labelLarge,
@@ -321,6 +381,7 @@ fun AuthScreen(
             ) {
                 val roles = listOf(
                     Triple(UserRole.STUDENT, stringResource(R.string.role_student), Icons.Default.School),
+                    Triple(UserRole.PARENT, stringResource(R.string.role_parent), Icons.Default.Person),
                     Triple(UserRole.TEACHER, stringResource(R.string.role_teacher), Icons.Default.Badge),
                     Triple(UserRole.ADMINISTRATOR, stringResource(R.string.role_admin), Icons.Default.AdminPanelSettings)
                 )
@@ -414,8 +475,8 @@ fun AuthScreen(
                         Spacer(modifier = Modifier.height(14.dp))
                     }
 
-                    // Поле группы (для Студента)
-                    if (selectedRole == UserRole.STUDENT) {
+                    // Поле группы (для Студента и Родителя)
+                    if (selectedRole == UserRole.STUDENT || selectedRole == UserRole.PARENT) {
                         val courseText = stringResource(R.string.course_suffix)
                         Box(
                             modifier = Modifier
@@ -436,7 +497,7 @@ fun AuthScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = false,
-                                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                colors = OutlinedTextFieldDefaults.colors(
                                     disabledTextColor = MaterialTheme.colorScheme.onSurface,
                                     disabledBorderColor = MaterialTheme.colorScheme.outline,
                                     disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -488,6 +549,71 @@ fun AuthScreen(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
+                        Spacer(modifier = Modifier.height(14.dp))
+                    }
+
+                    // Выбор ученика (только для Родителя)
+                    if (selectedRole == UserRole.PARENT) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !isLoadingStudents && currentStudents.isNotEmpty()) {
+                                    showStudentPicker = true
+                                }
+                        ) {
+                            OutlinedTextField(
+                                value = selectedStudent?.fullName ?: "",
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Ученик") },
+                                placeholder = {
+                                    Text(
+                                        when {
+                                            isLoadingStudents -> "Загрузка учеников..."
+                                            currentStudents.isEmpty() -> "В группе нет учеников"
+                                            else -> "Выберите ученика"
+                                        }
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(imageVector = Icons.Default.Person, contentDescription = null)
+                                },
+                                trailingIcon = {
+                                    Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null)
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = false,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                                    disabledBorderColor = MaterialTheme.colorScheme.outline,
+                                    disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            )
+                        }
+                        if (isLoadingStudents) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = 4.dp)
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(12.dp),
+                                    strokeWidth = 1.5.dp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Загрузка учеников группы...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
                         Spacer(modifier = Modifier.height(14.dp))
                     }
 
@@ -621,7 +747,7 @@ fun AuthScreen(
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
                         ) {
                             Text(text = "Студент", style = MaterialTheme.typography.labelSmall)
                         }
@@ -634,7 +760,7 @@ fun AuthScreen(
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
                         ) {
                             Text(text = "Преподаватель", style = MaterialTheme.typography.labelSmall)
                         }
@@ -647,7 +773,7 @@ fun AuthScreen(
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
                         ) {
                             Text(text = "Админ", style = MaterialTheme.typography.labelSmall)
                         }
@@ -676,6 +802,37 @@ fun AuthScreen(
             onDismiss = { showGroupSheet = false },
             onGroupSelected = {
                 selectedGroup = it
+            }
+        )
+    }
+
+    // Диалог выбора ученика для родителя
+    if (showStudentPicker) {
+        AlertDialog(
+            onDismissRequest = { showStudentPicker = false },
+            title = { Text("Выберите ученика (${selectedGroup.name})") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    currentStudents.forEach { student ->
+                        Text(
+                            text = student.fullName,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    selectedStudent = student
+                                    errorMessage = null
+                                    showStudentPicker = false
+                                }
+                                .padding(vertical = 12.dp, horizontal = 8.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showStudentPicker = false }) {
+                    Text("Закрыть")
+                }
             }
         )
     }

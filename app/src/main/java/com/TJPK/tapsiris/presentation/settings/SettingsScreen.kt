@@ -187,6 +187,7 @@ fun SettingsScreen(
     // Метка роли пользователя
     val roleLabel = when (userProfile.role) {
         UserRole.STUDENT -> stringResource(R.string.role_student)
+        UserRole.PARENT -> stringResource(R.string.role_parent)
         UserRole.TEACHER -> stringResource(R.string.role_teacher)
         UserRole.ADMINISTRATOR -> stringResource(R.string.role_admin)
     }
@@ -291,7 +292,7 @@ fun SettingsScreen(
                             color = when (userProfile.role) {
                                 UserRole.ADMINISTRATOR -> MaterialTheme.colorScheme.errorContainer
                                 UserRole.TEACHER -> MaterialTheme.colorScheme.tertiaryContainer
-                                UserRole.STUDENT -> MaterialTheme.colorScheme.primaryContainer
+                                UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.primaryContainer
                             },
                             modifier = Modifier.size(52.dp)
                         ) {
@@ -302,7 +303,7 @@ fun SettingsScreen(
                                     tint = when (userProfile.role) {
                                         UserRole.ADMINISTRATOR -> MaterialTheme.colorScheme.error
                                         UserRole.TEACHER -> MaterialTheme.colorScheme.tertiary
-                                        UserRole.STUDENT -> MaterialTheme.colorScheme.primary
+                                        UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.primary
                                     },
                                     modifier = Modifier.size(28.dp)
                                 )
@@ -327,7 +328,7 @@ fun SettingsScreen(
                                     color = when (userProfile.role) {
                                         UserRole.ADMINISTRATOR -> MaterialTheme.colorScheme.errorContainer
                                         UserRole.TEACHER -> MaterialTheme.colorScheme.tertiaryContainer
-                                        UserRole.STUDENT -> MaterialTheme.colorScheme.primaryContainer
+                                        UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.primaryContainer
                                     }
                                 ) {
                                     Text(
@@ -337,7 +338,7 @@ fun SettingsScreen(
                                         color = when (userProfile.role) {
                                             UserRole.ADMINISTRATOR -> MaterialTheme.colorScheme.onErrorContainer
                                             UserRole.TEACHER -> MaterialTheme.colorScheme.onTertiaryContainer
-                                            UserRole.STUDENT -> MaterialTheme.colorScheme.onPrimaryContainer
+                                            UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.onPrimaryContainer
                                         },
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
@@ -348,6 +349,11 @@ fun SettingsScreen(
                                 userProfile.isGuest -> stringResource(R.string.guest_access)
                                 userProfile.role == UserRole.STUDENT ->
                                     "${stringResource(R.string.group)}: ${userProfile.groupName} • @${userProfile.login}"
+                                userProfile.role == UserRole.PARENT -> {
+                                    val studentPart = userProfile.linkedStudentName.ifBlank { "Ученик не выбран" }
+                                    val groupPart = userProfile.groupName.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+                                    "$studentPart$groupPart • @${userProfile.login}"
+                                }
                                 userProfile.role == UserRole.TEACHER ->
                                     "${userProfile.department.ifBlank { "Преподаватель" }} • @${userProfile.login}"
                                 userProfile.role == UserRole.ADMINISTRATOR ->
