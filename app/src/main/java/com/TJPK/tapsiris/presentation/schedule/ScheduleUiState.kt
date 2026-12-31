@@ -78,7 +78,6 @@ sealed interface ScheduleUiEvent {
     data class SearchQueryChanged(val query: String) : ScheduleUiEvent
     data class ToggleSearch(val active: Boolean) : ScheduleUiEvent
     object Refresh : ScheduleUiEvent
-    data class UpdateServerConfig(val newConfig: ServerConfig) : ScheduleUiEvent
     data class UpdateUserContext(val profile: UserProfile) : ScheduleUiEvent
     object DismissMessage : ScheduleUiEvent
 

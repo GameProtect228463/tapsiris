@@ -23,7 +23,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.TJPK.tapsiris.data.local.OneCSettingsManager
 import com.TJPK.tapsiris.data.local.UserManager
-import com.TJPK.tapsiris.data.mock.MockScheduleData
+import com.TJPK.tapsiris.data.remote.Session
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.TJPK.tapsiris.data.repository.ScheduleRepositoryImpl
 import com.TJPK.tapsiris.domain.model.WeekType
 import com.TJPK.tapsiris.notifications.NotificationHelper
@@ -45,6 +47,7 @@ import com.TJPK.tapsiris.utils.ThemeMode
  */
 enum class AppScreen {
     AUTH,
+    STUDY,
     SCHEDULE,
     SETTINGS,
     NOTIFICATIONS
@@ -80,6 +83,7 @@ class MainActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        UserManager(this).apply { if (!isLoggedIn()) logout() }
 
         val syncEnabled = getSharedPreferences("tapsiris_sync", MODE_PRIVATE)
             .getBoolean("enabled", true)
@@ -116,7 +120,7 @@ class MainActivity : AppCompatActivity() {
                 val uiState by viewModel.uiState.collectAsState()
 
                 BackHandler(
-                    enabled = currentScreen == AppScreen.SETTINGS ||
+                    enabled = currentScreen == AppScreen.STUDY || currentScreen == AppScreen.SETTINGS ||
                             currentScreen == AppScreen.NOTIFICATIONS
                 ) {
                     currentScreen = AppScreen.SCHEDULE
@@ -133,23 +137,9 @@ class MainActivity : AppCompatActivity() {
                         when (screen) {
                             AppScreen.AUTH -> {
                                 AuthScreen(
-                                    groups = uiState.groups.ifEmpty { MockScheduleData.groups },
-                                    onLoadGroups = { repository.getGroups() },
-                                    onLoadGroupsFromDb = { repository.getGroupsFromDb() },
-                                    onAuthenticate = { login, password, role ->
-                                        repository.authenticate(login, password, role)
-                                    },
+                                    onAuthenticate = repository::authenticate,
                                     onAuthSuccess = { profile ->
                                         userManager.saveUser(profile)
-                                        userProfile = profile
-                                        viewModel.onEvent(
-                                            ScheduleUiEvent.UpdateUserContext(profile)
-                                        )
-                                        currentScreen = AppScreen.SCHEDULE
-                                    },
-                                    onGuestLogin = { groupName, groupId ->
-                                        userManager.loginAsGuest(groupName, groupId)
-                                        val profile = userManager.getUserProfile()
                                         userProfile = profile
                                         viewModel.onEvent(
                                             ScheduleUiEvent.UpdateUserContext(profile)
@@ -159,9 +149,18 @@ class MainActivity : AppCompatActivity() {
                                 )
                             }
 
+                            AppScreen.STUDY -> {
+                                com.TJPK.tapsiris.presentation.StudyScreen(
+                                    uiState.selectedGroup?.id.orEmpty(),
+                                    com.TJPK.tapsiris.data.localSource?.study
+                                        ?: com.TJPK.tapsiris.data.repository.StudyApi
+                                ) { currentScreen = AppScreen.SCHEDULE }
+                            }
+
                             AppScreen.SCHEDULE -> {
                                 ScheduleScreen(
                                     viewModel = viewModel,
+                                    onStudy = { currentScreen = AppScreen.STUDY },
                                     onOpenSettings = {
                                         currentScreen = AppScreen.SETTINGS
                                     },
@@ -179,6 +178,7 @@ class MainActivity : AppCompatActivity() {
                                         currentScreen = AppScreen.SCHEDULE
                                     },
                                     onLogout = {
+                                        Session.logout(this@MainActivity, lifecycleScope)
                                         userManager.logout()
                                         val profile = userManager.getUserProfile()
                                         userProfile = profile
@@ -186,11 +186,6 @@ class MainActivity : AppCompatActivity() {
                                             ScheduleUiEvent.UpdateUserContext(profile)
                                         )
                                         currentScreen = AppScreen.AUTH
-                                    },
-                                    onSaveServerConfig = {
-                                        viewModel.onEvent(
-                                            ScheduleUiEvent.UpdateServerConfig(it)
-                                        )
                                     }
                                 )
                             }
@@ -207,59 +202,5 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun ScheduleScreenPreview() {
-    TapsirizTheme {
-        ScheduleScreenContent(
-            state = ScheduleUiState(
-                groups = MockScheduleData.groups,
-                selectedGroup = MockScheduleData.groups.first(),
-                weekType = WeekType.ODD,
-                selectedDayIndex = 2,
-                weekSchedule = MockScheduleData.getWeekSchedule(WeekType.ODD),
-                bells = MockScheduleData.bells,
-                is1CConnected = true,
-                lastUpdatedText = "Сегодня в 08:15"
-            )
-        )
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun AuthScreenPreview() {
-    TapsirizTheme {
-        AuthScreen(
-            groups = MockScheduleData.groups,
-            onAuthSuccess = {},
-            onGuestLogin = { _, _ -> }
-        )
-    }
-}
-
-@Preview(
-    showBackground = true,
-    showSystemUi = true,
-    uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES
-)
-@Composable
-fun ScheduleScreenDarkPreview() {
-    TapsirizTheme(darkTheme = true) {
-        ScheduleScreenContent(
-            state = ScheduleUiState(
-                groups = MockScheduleData.groups,
-                selectedGroup = MockScheduleData.groups.first(),
-                weekType = WeekType.ODD,
-                selectedDayIndex = 2,
-                weekSchedule = MockScheduleData.getWeekSchedule(WeekType.ODD),
-                bells = MockScheduleData.bells,
-                is1CConnected = false,
-                lastUpdatedText = "Офлайн (кэш)"
-            )
-        )
     }
 }

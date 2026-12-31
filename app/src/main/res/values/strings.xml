@@ -28,7 +28,6 @@
     <string name="settings_name">Настройки</string>
     <string name="student_profile">Профиль студента</string>
     <string name="group">Группа</string>
-    <string name="guest_access">Гостевой доступ</string>
     <string name="login_accaunt">Войти в свой аккаунт</string>
     <string name="out_accaunt">Выйти из аккаунта</string>
     <string name="interface_name">Интерфейс</string>
@@ -49,7 +48,6 @@
 
     <!-- Auth -->
     <string name="tab_login">Вход</string>
-    <string name="tab_register">Регистрация</string>
     <string name="label_full_name">ФИО студента</string>
     <string name="placeholder_full_name">Иванов Иван Иванович</string>
     <string name="label_study_group">Учебная группа</string>
@@ -58,8 +56,6 @@
     <string name="label_create_login">Придумайте логин</string>
     <string name="label_password">Пароль</string>
     <string name="btn_sign_in">Войти</string>
-    <string name="btn_register">Зарегистрироваться</string>
-    <string name="btn_continue_guest">Продолжить без регистрации</string>
     <string name="student_prefix">Студент</string>
     <string name="err_enter_login">Введите логин или номер студбилета</string>
     <string name="err_enter_password">Введите пароль</string>
@@ -94,7 +90,7 @@
     <string name="error_connection">Не удалось подключиться к серверу 1С</string>
     <string name="error_connection_hint">Проверьте адрес сервера и доступность сети, затем нажмите «Повторить»</string>
     <string name="open_settings">Открыть настройки</string>
-    <string name="demo_mode_banner">Демо-режим: данные не подключены к реальному 1С</string>
+
 
     <!-- Group select -->
     <string name="select_your_group">Выберите вашу группу</string>
@@ -165,10 +161,6 @@
     <string name="auth_verifying_1c">Авторизация в базе 1С…</string>
     <string name="auth_source_1c">База 1С:Колледж</string>
     <string name="department_label">Отделение / Кафедра</string>
-    <string name="quick_demo_login">Быстрый тестовый вход (1С)</string>
-    <string name="demo_student">Студент (student)</string>
-    <string name="demo_teacher">Преподаватель (teacher)</string>
-    <string name="demo_admin">Администратор (admin)</string>
 
     <!-- Student Group Locking & Database -->
     <string name="my_group">Моя группа</string>
@@ -215,4 +207,49 @@
     <string name="delete_action">Удалить</string>
     <string name="notification_delay_title">Задержка пары</string>
     <string name="notification_delay_body">Пара «%1$s»: %2$s</string>
+    <string name="google_login">Войти через Google</string>
+    <string name="google_cancel">Вход отменён. Можно повторить.</string>
+    <string name="google_account">Добавьте аккаунт Google и повторите вход.</string>
+    <string name="google_service">Проверьте сервисы Google Play и настройки входа у администратора.</string>
+    <string name="auth_network">Проверьте сеть и адрес сервера. Повторите вход.</string>
+    <string name="auth_denied">Доступ закрыт. Проверьте данные или обратитесь к администратору колледжа.</string>
+    <string-array name="study_sections">
+        <item>Журнал</item>
+        <item>Ведомости</item>
+        <item>Планы</item>
+        <item>Задания</item>
+        <item>Экзамены</item>
+    </string-array>
+    <string-array name="study_actions">
+        <item>Черновик</item>
+        <item>Подтвердить оценку</item>
+        <item>Запросить исправление</item>
+        <item>Согласовать</item>
+        <item>Отклонить</item>
+        <item>Утвердить</item>
+        <item>Провести занятие</item>
+        <item>Опубликовать</item>
+        <item>Снять с публикации</item>
+        <item>Импортировать тест</item>
+        <item>Начать</item>
+        <item>Сохранить ответ</item>
+        <item>Завершить попытку</item>
+    </string-array>
+    <string name="study_title">Учёба</string>
+    <string name="study_search">Поиск</string>
+    <string name="study_value">Значение или текст</string>
+    <string name="study_note">Причина или ссылка</string>
+    <string name="study_confirm">Подтвердить</string>
+    <string name="study_cancel">Отмена</string>
+    <string name="study_refresh">Обновить</string>
+    <string name="study_error">Не удалось подтвердить операцию. Проверьте сеть и права доступа.</string>
+    <string name="study_conflict">Данные изменились. Обновите список.</string>
+    <string name="study_invalid">Ошибка в вопросе</string>
+    <string name="study_empty">Нет записей</string>
+    <string name="study_link">Привязать Google</string>
+    <string name="study_linked">Аккаунт привязан</string>
+    <string name="study_open">Открыть материал</string>
+    <string name="role_head">Заведующий</string>
+    <string name="role_system">Системный администратор</string>
+    <string name="auth_license">Лицензия не подтверждена. Обратитесь к администратору колледжа.</string>
 </resources>

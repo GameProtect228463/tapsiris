@@ -13,3 +13,20 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+.env
+*.jks
+*.keystore
+*.pem
+*.dt
+*.1CD
+*.sqlite*
+__pycache__/
+.venv/
+.kotlin/
+
+# Local 1C database and configuration exports
+/server/1c/
+*.cf
+*.cfu
+*.1cd

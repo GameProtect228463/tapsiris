@@ -102,6 +102,7 @@ import com.TJPK.tapsiris.presentation.components.TeacherManageDialog
 @Composable
 fun ScheduleScreen(
     viewModel: ScheduleViewModel,
+    onStudy: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenNotifications: () -> Unit = {}
 ) {
@@ -119,6 +120,7 @@ fun ScheduleScreen(
         state = state,
         snackbarHostState = snackbarHostState,
         onEvent = viewModel::onEvent,
+        onStudy = onStudy,
         onOpenSettings = onOpenSettings,
         onOpenNotifications = onOpenNotifications
     )
@@ -130,6 +132,7 @@ fun ScheduleScreenContent(
     state: ScheduleUiState,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onEvent: (ScheduleUiEvent) -> Unit = {},
+    onStudy: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenNotifications: () -> Unit = {}
 ) {
@@ -469,7 +472,7 @@ fun ScheduleScreenContent(
                     color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Text(
-                        text = stringResource(R.string.demo_mode_banner),
+                        text = com.TJPK.tapsiris.data.localBanner(),
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(
                             horizontal = 16.dp,
@@ -477,6 +480,12 @@ fun ScheduleScreenContent(
                         ),
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
+                }
+            }
+
+            if (state.selectedGroup != null) {
+                androidx.compose.material3.TextButton(onClick = onStudy, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.study_title))
                 }
             }
 

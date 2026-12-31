@@ -1,0 +1,3 @@
+<resources>
+    <string name="demo_mode_banner">Демо-режим: данные не подключены к реальному 1С</string>
+</resources>

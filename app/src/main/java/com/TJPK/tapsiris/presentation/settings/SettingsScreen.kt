@@ -73,7 +73,6 @@ import com.TJPK.tapsiris.data.local.UserProfile
 import com.TJPK.tapsiris.data.local.UserRole
 import com.TJPK.tapsiris.data.remote.ServerConfig
 import com.TJPK.tapsiris.notifications.NotificationHelper
-import com.TJPK.tapsiris.presentation.components.ServerSettingsDialog
 import com.TJPK.tapsiris.utils.LanguageManager
 import com.TJPK.tapsiris.utils.ThemeManager
 import com.TJPK.tapsiris.utils.ThemeMode
@@ -96,7 +95,6 @@ fun SettingsScreen(
     serverConfig: ServerConfig,
     onNavigateBack: () -> Unit,
     onLogout: () -> Unit,
-    onSaveServerConfig: (ServerConfig) -> Unit
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -148,7 +146,6 @@ fun SettingsScreen(
     }
 
     // Состояния диалогов
-    var show1CDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
 
@@ -187,6 +184,8 @@ fun SettingsScreen(
     // Метка роли пользователя
     val roleLabel = when (userProfile.role) {
         UserRole.STUDENT -> stringResource(R.string.role_student)
+        UserRole.HEAD -> stringResource(R.string.role_head)
+        UserRole.SYSTEM -> stringResource(R.string.role_system)
         UserRole.PARENT -> stringResource(R.string.role_parent)
         UserRole.TEACHER -> stringResource(R.string.role_teacher)
         UserRole.ADMINISTRATOR -> stringResource(R.string.role_admin)
@@ -194,7 +193,6 @@ fun SettingsScreen(
 
     // Иконка роли
     val roleIcon = when {
-        userProfile.isGuest -> Icons.Default.School
         userProfile.role == UserRole.ADMINISTRATOR -> Icons.Default.AdminPanelSettings
         userProfile.role == UserRole.TEACHER -> Icons.Default.Badge
         else -> Icons.Default.Person
@@ -205,7 +203,9 @@ fun SettingsScreen(
     val permissionRequiredMsg = stringResource(R.string.notifications_permission_required)
     val permissionGrantedMsg = stringResource(R.string.notifications_permission_granted)
     val themeChangedMsg = stringResource(R.string.theme_changed)
-    val serverSavedMsg = stringResource(R.string.server_settings_saved)
+    val linkedMsg = stringResource(R.string.study_linked)
+    val deniedMsg = stringResource(R.string.auth_denied)
+    var linking by remember { mutableStateOf(false) }
 
     // Лаунчер запроса разрешения на отправку уведомлений (Android 13+)
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -292,7 +292,7 @@ fun SettingsScreen(
                             color = when (userProfile.role) {
                                 UserRole.ADMINISTRATOR -> MaterialTheme.colorScheme.errorContainer
                                 UserRole.TEACHER -> MaterialTheme.colorScheme.tertiaryContainer
-                                UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.primaryContainer
+                                UserRole.HEAD, UserRole.SYSTEM, UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.primaryContainer
                             },
                             modifier = Modifier.size(52.dp)
                         ) {
@@ -303,7 +303,7 @@ fun SettingsScreen(
                                     tint = when (userProfile.role) {
                                         UserRole.ADMINISTRATOR -> MaterialTheme.colorScheme.error
                                         UserRole.TEACHER -> MaterialTheme.colorScheme.tertiary
-                                        UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.primary
+                                        UserRole.HEAD, UserRole.SYSTEM, UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.primary
                                     },
                                     modifier = Modifier.size(28.dp)
                                 )
@@ -328,7 +328,7 @@ fun SettingsScreen(
                                     color = when (userProfile.role) {
                                         UserRole.ADMINISTRATOR -> MaterialTheme.colorScheme.errorContainer
                                         UserRole.TEACHER -> MaterialTheme.colorScheme.tertiaryContainer
-                                        UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.primaryContainer
+                                        UserRole.HEAD, UserRole.SYSTEM, UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.primaryContainer
                                     }
                                 ) {
                                     Text(
@@ -338,7 +338,7 @@ fun SettingsScreen(
                                         color = when (userProfile.role) {
                                             UserRole.ADMINISTRATOR -> MaterialTheme.colorScheme.onErrorContainer
                                             UserRole.TEACHER -> MaterialTheme.colorScheme.onTertiaryContainer
-                                            UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.onPrimaryContainer
+                                            UserRole.HEAD, UserRole.SYSTEM, UserRole.STUDENT, UserRole.PARENT -> MaterialTheme.colorScheme.onPrimaryContainer
                                         },
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
@@ -346,7 +346,6 @@ fun SettingsScreen(
                             }
 
                             val infoText = when {
-                                userProfile.isGuest -> stringResource(R.string.guest_access)
                                 userProfile.role == UserRole.STUDENT ->
                                     "${stringResource(R.string.group)}: ${userProfile.groupName} • @${userProfile.login}"
                                 userProfile.role == UserRole.PARENT -> {
@@ -392,7 +391,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (userProfile.isGuest) stringResource(R.string.login_accaunt) else stringResource(R.string.out_accaunt),
+                            text = stringResource(R.string.out_accaunt),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -561,12 +560,18 @@ fun SettingsScreen(
                 )
             ) {
                 Column {
-                    SettingsActionItem(
-                        icon = Icons.Default.Dns,
-                        title = stringResource(R.string.server_params_1c),
-                        subtitle = serverConfig.serverUrl.ifBlank { stringResource(R.string.address_not_configured) },
-                        onClick = { show1CDialog = true }
-                    )
+                    Text(serverConfig.serverUrl.ifBlank { stringResource(R.string.address_not_configured) },
+                        modifier = Modifier.padding(16.dp))
+                    if (!serverConfig.isDemoMode && com.TJPK.tapsiris.BuildConfig.GOOGLE_CLIENT_ID.isNotBlank()) {
+                        androidx.compose.material3.TextButton(enabled = !linking, onClick = {
+                            linking = true
+                            coroutineScope.launch {
+                                val result = com.TJPK.tapsiris.data.remote.GoogleSignIn.link(context)
+                                linking = false
+                                snackbarHostState.showSnackbar(if (result.isSuccess) linkedMsg else deniedMsg)
+                            }
+                        }) { Text(stringResource(R.string.study_link)) }
+                    }
                 }
             }
 
@@ -653,20 +658,6 @@ fun SettingsScreen(
                 ThemeManager.setThemePalette(context, palette)
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(themeChangedMsg)
-                }
-            }
-        )
-    }
-
-    // Диалог настройки 1С
-    if (show1CDialog) {
-        ServerSettingsDialog(
-            currentConfig = serverConfig,
-            onDismiss = { show1CDialog = false },
-            onSave = {
-                onSaveServerConfig(it)
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(serverSavedMsg)
                 }
             }
         )

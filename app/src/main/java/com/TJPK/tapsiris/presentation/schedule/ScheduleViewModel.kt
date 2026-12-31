@@ -1,5 +1,6 @@
 package com.TJPK.tapsiris.presentation.schedule
 
+import kotlinx.coroutines.cancelChildren
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,7 +43,7 @@ class ScheduleViewModel(
     val uiState: StateFlow<ScheduleUiState> = _uiState.asStateFlow()
 
     init {
-        loadInitialData()
+        if (userManager.isLoggedIn()) loadInitialData()
     }
 
     fun onEvent(event: ScheduleUiEvent) {
@@ -79,18 +80,10 @@ class ScheduleViewModel(
                     loadSchedule()
                 }
             }
-            is ScheduleUiEvent.UpdateServerConfig -> {
-                settingsManager.saveConfig(event.newConfig)
-                _uiState.update {
-                    it.copy(
-                        serverConfig = event.newConfig,
-                        userMessage = appContext.getString(R.string.server_settings_saved)
-                    )
-                }
-                loadSchedule()
-            }
             is ScheduleUiEvent.UpdateUserContext -> {
-                applyUserProfile(event.profile)
+                viewModelScope.coroutineContext.cancelChildren()
+                _uiState.value = ScheduleUiState(serverConfig = settingsManager.getConfig())
+                if (userManager.isLoggedIn()) loadInitialData()
             }
             ScheduleUiEvent.DismissMessage -> {
                 _uiState.update { it.copy(userMessage = null) }
@@ -237,19 +230,10 @@ class ScheduleViewModel(
         }
     }
 
-    private fun applyUserProfile(profile: UserProfile) {
-        viewModelScope.launch {
-            val groupsResult = repository.getGroups()
-            val allGroups = groupsResult.getOrNull().orEmpty()
-            applyGroupsForProfile(allGroups, profile)
-            loadSchedule()
-        }
-    }
-
     private fun applyGroupsForProfile(allGroups: List<StudentGroup>, profile: UserProfile) {
-        val isStudent = profile.role == UserRole.STUDENT && !profile.isGuest
+        val isStudent = profile.role == UserRole.STUDENT
 
-        if (isStudent && profile.groupName.isNotBlank()) {
+        if (isStudent) {
             // Зарегистрированный студент видит расписание своей группы
             val studentGroup = when {
                 profile.groupId.isNotBlank() ->
@@ -267,7 +251,7 @@ class ScheduleViewModel(
 
             _uiState.update {
                 it.copy(
-                    groups = if (allGroups.isNotEmpty()) allGroups else listOf(studentGroup),
+                    groups = listOf(studentGroup),
                     selectedGroup = studentGroup,
                     canChangeGroup = false,
                     currentUserRole = UserRole.STUDENT,
@@ -344,7 +328,16 @@ class ScheduleViewModel(
                     // Проверка уведомлений о заменах
                     val notificationSettings = NotificationSettingsManager(appContext)
                     if (notificationSettings.isReplacementsEnabled && days.any { it.hasReplacements }) {
-                        NotificationHelper.sendReplacementNotification(appContext)
+                        days.forEach { day ->
+                            day.lessons.filter { it.replacementInfo != null }.forEach { lesson ->
+                                val message = listOf(currentSelectedGroup?.name, day.dateText.ifBlank { day.dayFullName },
+                                    lesson.timeStart, lesson.subject, lesson.replacementInfo).joinToString(" · ")
+                                val history = com.TJPK.tapsiris.notifications.NotificationHistoryManager.getAll(appContext)
+                                if (history.none { it.body == message }) {
+                                    NotificationHelper.sendReplacementNotification(appContext, message)
+                                }
+                            }
+                        }
                     }
 
                     state.copy(

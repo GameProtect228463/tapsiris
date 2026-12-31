@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import com.TJPK.tapsiris.data.mock.MockScheduleData
 import com.TJPK.tapsiris.domain.model.StudentGroup
 
 /**
@@ -41,25 +40,12 @@ class ScheduleDatabaseHelper(context: Context) : SQLiteOpenHelper(
         """.trimIndent()
         db.execSQL(createGroupsTable)
 
-        // Первичное наполнение базы данных группами колледжа
-        populateDefaultGroups(db)
+
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         db.execSQL("DROP TABLE IF EXISTS $TABLE_GROUPS")
         onCreate(db)
-    }
-
-    private fun populateDefaultGroups(db: SQLiteDatabase) {
-        MockScheduleData.groups.forEach { group ->
-            val values = ContentValues().apply {
-                put(COLUMN_ID, group.id)
-                put(COLUMN_NAME, group.name)
-                put(COLUMN_COURSE, group.course)
-                put(COLUMN_DEPARTMENT, group.department)
-            }
-            db.insertWithOnConflict(TABLE_GROUPS, null, values, SQLiteDatabase.CONFLICT_REPLACE)
-        }
     }
 
     /**

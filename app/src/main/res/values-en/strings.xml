@@ -28,7 +28,6 @@
     <string name="settings_name">Settings</string>
     <string name="student_profile">Student Profile</string>
     <string name="group">Group</string>
-    <string name="guest_access">Guest access</string>
     <string name="login_accaunt">Sign in to your account</string>
     <string name="out_accaunt">Log out</string>
     <string name="interface_name">Interface</string>
@@ -49,7 +48,6 @@
 
     <!-- Auth -->
     <string name="tab_login">Sign In</string>
-    <string name="tab_register">Register</string>
     <string name="label_full_name">Student Full Name</string>
     <string name="placeholder_full_name">John Doe</string>
     <string name="label_study_group">Study group</string>
@@ -58,8 +56,6 @@
     <string name="label_create_login">Create login</string>
     <string name="label_password">Password</string>
     <string name="btn_sign_in">Sign In</string>
-    <string name="btn_register">Register</string>
-    <string name="btn_continue_guest">Continue as guest</string>
     <string name="student_prefix">Student</string>
     <string name="err_enter_login">Enter login or student ID</string>
     <string name="err_enter_password">Enter password</string>
@@ -94,7 +90,7 @@
     <string name="error_connection">Could not connect to 1C server</string>
     <string name="error_connection_hint">Check the server address and network, then tap Retry</string>
     <string name="open_settings">Open Settings</string>
-    <string name="demo_mode_banner">Demo mode: data is not connected to a real 1C server</string>
+
 
     <!-- Group select -->
     <string name="select_your_group">Select your group</string>
@@ -164,10 +160,6 @@
     <string name="auth_verifying_1c">Authenticating with 1C database…</string>
     <string name="auth_source_1c">1C:College Database</string>
     <string name="department_label">Department / Faculty</string>
-    <string name="quick_demo_login">Quick Demo Login (1C)</string>
-    <string name="demo_student">Student (student)</string>
-    <string name="demo_teacher">Teacher (teacher)</string>
-    <string name="demo_admin">Administrator (admin)</string>
 
     <!-- Student Group Locking & Database -->
     <string name="my_group">My group</string>
@@ -214,4 +206,49 @@
     <string name="delete_action">Delete</string>
     <string name="notification_delay_title">Lesson Delay</string>
     <string name="notification_delay_body">Lesson \"%1$s\": %2$s</string>
+    <string name="google_login">Sign in with Google</string>
+    <string name="google_cancel">Sign-in cancelled. Try again.</string>
+    <string name="google_account">Add a Google account and try again.</string>
+    <string name="google_service">Check Google Play services and contact your administrator.</string>
+    <string name="auth_network">Check the network and server address. Try again.</string>
+    <string name="auth_denied">Access denied. Check your credentials or contact your college administrator.</string>
+    <string-array name="study_sections">
+        <item>Journal</item>
+        <item>Reports</item>
+        <item>Plans</item>
+        <item>Assignments</item>
+        <item>Exams</item>
+    </string-array>
+    <string-array name="study_actions">
+        <item>Draft</item>
+        <item>Confirm grade</item>
+        <item>Request correction</item>
+        <item>Accept</item>
+        <item>Reject</item>
+        <item>Approve</item>
+        <item>Record lesson</item>
+        <item>Publish</item>
+        <item>Unpublish</item>
+        <item>Import test</item>
+        <item>Start</item>
+        <item>Save answer</item>
+        <item>Submit attempt</item>
+    </string-array>
+    <string name="study_title">Studies</string>
+    <string name="study_search">Search</string>
+    <string name="study_value">Value or text</string>
+    <string name="study_note">Reason or link</string>
+    <string name="study_confirm">Confirm</string>
+    <string name="study_cancel">Cancel</string>
+    <string name="study_refresh">Refresh</string>
+    <string name="study_error">Operation unconfirmed. Check network and access.</string>
+    <string name="study_conflict">Data changed. Refresh the list.</string>
+    <string name="study_invalid">Invalid question</string>
+    <string name="study_empty">No entries</string>
+    <string name="study_link">Link Google account</string>
+    <string name="study_linked">Account linked</string>
+    <string name="study_open">Open material</string>
+    <string name="role_head">Department head</string>
+    <string name="role_system">System administrator</string>
+    <string name="auth_license">License unconfirmed. Contact your college administrator.</string>
 </resources>

@@ -28,7 +28,6 @@
     <string name="settings_name">Параметрлер</string>
     <string name="student_profile">Студент профилі</string>
     <string name="group">Топ</string>
-    <string name="guest_access">Қонақ қолжетімділігі</string>
     <string name="login_accaunt">Өз аккаунтыңызға кіру</string>
     <string name="out_accaunt">Аккаунттан шығу</string>
     <string name="interface_name">Интерфейс</string>
@@ -49,7 +48,6 @@
 
     <!-- Auth -->
     <string name="tab_login">Кіру</string>
-    <string name="tab_register">Тіркелу</string>
     <string name="label_full_name">Студенттің АЖТ</string>
     <string name="placeholder_full_name">Ахметов Асан Әлиұлы</string>
     <string name="label_study_group">Оқу тобы</string>
@@ -58,8 +56,6 @@
     <string name="label_create_login">Логин ойлап табыңыз</string>
     <string name="label_password">Құпиясөз</string>
     <string name="btn_sign_in">Кіру</string>
-    <string name="btn_register">Тіркелу</string>
-    <string name="btn_continue_guest">Тіркелусіз жалғастыру</string>
     <string name="student_prefix">Студент</string>
     <string name="err_enter_login">Логинді немесе студенттік билет нөмірін енгізіңіз</string>
     <string name="err_enter_password">Құпиясөзді енгізіңіз</string>
@@ -94,7 +90,7 @@
     <string name="error_connection">1С серверіне қосылу мүмкін болмады</string>
     <string name="error_connection_hint">Сервер мекенжайы мен желі қолжетімділігін тексеріп, «Қайталау» батырмасын басыңыз</string>
     <string name="open_settings">Параметрлерді ашу</string>
-    <string name="demo_mode_banner">Демо-режим: деректер нақты 1С-ке қосылмаған</string>
+
 
     <!-- Group select -->
     <string name="select_your_group">Өз тобыңызды таңдаңыз</string>
@@ -164,10 +160,6 @@
     <string name="auth_verifying_1c">1С базасында тексерілуде…</string>
     <string name="auth_source_1c">1С:Колледж базасы</string>
     <string name="department_label">Бөлім / Кафедра</string>
-    <string name="quick_demo_login">Сынақ үшін жылдам кіру (1С)</string>
-    <string name="demo_student">Студент (student)</string>
-    <string name="demo_teacher">Оқытушы (teacher)</string>
-    <string name="demo_admin">Әкімші (admin)</string>
 
     <!-- Student Group Locking & Database -->
     <string name="my_group">Менің тобым</string>
@@ -214,4 +206,49 @@
     <string name="delete_action">Өшіру</string>
     <string name="notification_delay_title">Пара кешігуі</string>
     <string name="notification_delay_body">«%1$s» парасы: %2$s</string>
+    <string name="google_login">Google арқылы кіру</string>
+    <string name="google_cancel">Кіру тоқтатылды. Қайталап көріңіз.</string>
+    <string name="google_account">Google есептік жазбасын қосыңыз.</string>
+    <string name="google_service">Google Play қызметтерін тексеріп, әкімшіге хабарласыңыз.</string>
+    <string name="auth_network">Желіні және сервер мекенжайын тексеріңіз.</string>
+    <string name="auth_denied">Кіруге рұқсат жоқ. Деректерді тексеріңіз немесе колледж әкімшісіне хабарласыңыз.</string>
+    <string-array name="study_sections">
+        <item>Журнал</item>
+        <item>Ведомостар</item>
+        <item>Жоспарлар</item>
+        <item>Тапсырмалар</item>
+        <item>Емтихандар</item>
+    </string-array>
+    <string-array name="study_actions">
+        <item>Жоба</item>
+        <item>Бағаны растау</item>
+        <item>Түзету сұрау</item>
+        <item>Келісу</item>
+        <item>Қабылдамау</item>
+        <item>Бекіту</item>
+        <item>Сабақты тіркеу</item>
+        <item>Жариялау</item>
+        <item>Жариялауды тоқтату</item>
+        <item>Тестті импорттау</item>
+        <item>Бастау</item>
+        <item>Жауапты сақтау</item>
+        <item>Әрекетті аяқтау</item>
+    </string-array>
+    <string name="study_title">Оқу</string>
+    <string name="study_search">Іздеу</string>
+    <string name="study_value">Мән немесе мәтін</string>
+    <string name="study_note">Себеп немесе сілтеме</string>
+    <string name="study_confirm">Растау</string>
+    <string name="study_cancel">Бас тарту</string>
+    <string name="study_refresh">Жаңарту</string>
+    <string name="study_error">Операция расталмады. Желі мен рұқсатты тексеріңіз.</string>
+    <string name="study_conflict">Деректер өзгерді. Тізімді жаңартыңыз.</string>
+    <string name="study_invalid">Сұрақта қате бар</string>
+    <string name="study_empty">Жазбалар жоқ</string>
+    <string name="study_link">Google аккаунтын байланыстыру</string>
+    <string name="study_linked">Аккаунт байланыстырылды</string>
+    <string name="study_open">Материалды ашу</string>
+    <string name="role_head">Бөлім меңгерушісі</string>
+    <string name="role_system">Жүйелік әкімші</string>
+    <string name="auth_license">Лицензия расталмады. Колледж әкімшісіне хабарласыңыз.</string>
 </resources>

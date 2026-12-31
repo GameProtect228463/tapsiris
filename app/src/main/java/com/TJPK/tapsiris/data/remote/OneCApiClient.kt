@@ -1,6 +1,5 @@
 package com.TJPK.tapsiris.data.remote
 
-import android.util.Base64
 import com.TJPK.tapsiris.data.local.UserProfile
 import com.TJPK.tapsiris.data.local.UserRole
 import com.TJPK.tapsiris.domain.model.BellTime
@@ -21,7 +20,7 @@ import java.net.URL
  * СЛОЙ DATA / REMOTE: Сетевой клиент взаимодействия с сервером 1С:Предприятие.
  *
  * Отвечает за:
- * 1. Формирование HTTP-соединения и авторизацию (Basic Auth логин/пароль 1С).
+ * 1. Формирование HTTP-соединения и авторизацию (Bearer).
  * 2. Выполнение сетевых запросов в фоновом потоке (Dispatchers.IO).
  * 3. Десериализацию JSON-ответов сервера 1С в чистые доменные модели (Domain Models).
  * 4. Авторизацию пользователей (Студент, Преподаватель, Администратор) через HTTP-сервис 1С.
@@ -33,6 +32,7 @@ class OneCApiClient(private val config: ServerConfig) {
 
     private fun createConnection(endpointUrl: String): HttpURLConnection {
         val url = URL(endpointUrl)
+        require(url.protocol == "https" && url.userInfo == null)
         val conn = url.openConnection() as HttpURLConnection
         conn.connectTimeout = 5000
         conn.readTimeout = 5000
@@ -40,11 +40,8 @@ class OneCApiClient(private val config: ServerConfig) {
         conn.setRequestProperty("Accept", "application/json; charset=utf-8")
         conn.setRequestProperty("User-Agent", "Tapciriz-Android-Client/1.0")
 
-        if (config.username1C.isNotBlank()) {
-            val credentials = "${config.username1C}:${config.password1C}"
-            val authHeader = "Basic " + Base64.encodeToString(credentials.toByteArray(), Base64.NO_WRAP)
-            conn.setRequestProperty("Authorization", authHeader)
-        }
+        conn.instanceFollowRedirects = false
+        conn.setRequestProperty("Authorization", "Bearer " + Session.access())
         return conn
     }
 
@@ -76,59 +73,6 @@ class OneCApiClient(private val config: ServerConfig) {
         }
         Result.failure(Exception("Не удалось связаться с 1С: $lastErr"))
     }
-
-    /**
-     * Авторизация пользователя (Студент, Преподаватель, Администратор) через сервис 1С.
-     */
-    suspend fun authenticate(login: String, password: String, role: UserRole): Result<UserProfile> =
-        withContext(Dispatchers.IO) {
-            val trimmedUrl = config.serverUrl.trimEnd('/')
-            val endpoints = listOf("$trimmedUrl/auth", "$trimmedUrl/Auth")
-            var lastErr = ""
-
-            for (endpoint in endpoints) {
-                try {
-                    val conn = createConnection(endpoint)
-                    conn.requestMethod = "POST"
-                    conn.doOutput = true
-                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-
-                    val payload = JSONObject().apply {
-                        put("login", login.trim())
-                        put("password", password)
-                        put("role", role.code)
-                    }
-
-                    conn.outputStream.bufferedWriter(Charsets.UTF_8).use {
-                        it.write(payload.toString())
-                    }
-
-                    val code = conn.responseCode
-                    if (code in 200..299) {
-                        val responseText = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                        val jsonObj = JSONObject(responseText)
-                        val profile = UserProfile(
-                            fullName = jsonObj.optString("fullName", jsonObj.optString("name", login)),
-                            login = jsonObj.optString("login", login),
-                            role = role,
-                            groupName = jsonObj.optString("groupName", jsonObj.optString("group", "")),
-                            department = jsonObj.optString("department", "Колледж"),
-                            isGuest = false
-                        )
-                        return@withContext Result.success(profile)
-                    } else if (code == 404) {
-                        lastErr = "Код 404 ($endpoint не найден)"
-                        continue
-                    } else {
-                        val err = conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-                        return@withContext Result.failure(Exception("1С вернул код $code: $err"))
-                    }
-                } catch (e: Exception) {
-                    lastErr = e.localizedMessage ?: e.toString()
-                }
-            }
-            Result.failure(Exception("Не удалось авторизоваться в 1С: $lastErr"))
-        }
 
     /**
      * Получение актуального списка групп из справочника 1С.
@@ -237,6 +181,7 @@ class OneCApiClient(private val config: ServerConfig) {
     private suspend fun postJson(endpoints: List<String>, payload: JSONObject): Result<String> =
         withContext(Dispatchers.IO) {
             var lastErr = ""
+            payload.put("requestId", java.util.UUID.randomUUID().toString())
             for (endpoint in endpoints) {
                 try {
                     val conn = createConnection(endpoint)
@@ -260,7 +205,7 @@ class OneCApiClient(private val config: ServerConfig) {
                         return@withContext Result.failure(Exception("1С вернул код $code: $err"))
                     }
                 } catch (e: Exception) {
-                    lastErr = e.localizedMessage ?: e.toString()
+                    return@withContext Result.failure(e)
                 }
             }
             Result.failure(Exception("Не удалось отправить данные в 1С: $lastErr"))

@@ -47,7 +47,7 @@ interface ScheduleRepository {
     /**
      * Авторизация пользователя в базе 1С (Студент, Преподаватель, Администратор).
      */
-    suspend fun authenticate(login: String, password: String, role: UserRole): Result<UserProfile>
+    suspend fun authenticate(login: String, password: String): Result<UserProfile>
 
     // ─── Функции Администратора (Синхронизация с 1С) ─────────────────────────
 

@@ -10,6 +10,11 @@ android {
     }
 
     defaultConfig {
+        for (key in listOf("TAPSIRIS_URL", "GOOGLE_CLIENT_ID")) {
+            val value = providers.gradleProperty(key).orElse("").get()
+            require(value.matches(Regex("[a-zA-Z0-9.:/_-]*")))
+            buildConfigField("String", key, "\"$value\"")
+        }
         applicationId = "com.TJPK.tapsiris"
         minSdk = 24
         targetSdk = 37
@@ -32,11 +37,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }
 
 dependencies {
+    implementation(libs.credentials)
+    implementation(libs.credentials.play)
+    implementation(libs.googleid)
     implementation("androidx.work:work-runtime-ktx:2.10.5")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

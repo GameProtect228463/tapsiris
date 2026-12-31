@@ -1,18 +1,9 @@
 package com.TJPK.tapsiris.data.remote
 
-/**
- * =========================================================================================
- * СЛОЙ DATA / REMOTE: Модель параметров подключения к серверу 1С.
- * =========================================================================================
- *
- * @property serverUrl Базовый URL опубликованного HTTP-сервиса (например: http://192.168.1.50/college/hs/schedule)
- * @property username1C Логин пользователя 1С для Basic Authentication
- * @property password1C Пароль пользователя 1С
- * @property isDemoMode Режим отказоустойчивости: если сервер 1С недоступен, использовать встроенный офлайн-кэш
- */
-data class ServerConfig(
-    val serverUrl: String = "http://192.168.0.103/Tapiris/hs/Tapsiris",
-    val username1C: String = "admin",
-    val password1C: String = "12345",
-    val isDemoMode: Boolean = false
-)
+import com.TJPK.tapsiris.BuildConfig
+import com.TJPK.tapsiris.data.localSource
+
+class ServerConfig {
+    val serverUrl = BuildConfig.TAPSIRIS_URL.trimEnd('/')
+    val isDemoMode = localSource != null
+}
